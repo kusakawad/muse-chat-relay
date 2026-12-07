@@ -33,6 +33,16 @@
   log('location.href: ' + location.href);
   log('location.search: ' + location.search);
   log('user-agent: ' + navigator.userAgent);
+  // --- context: how this page was opened (compare space vs chat-link vs browser) ---
+  log('document.referrer: ' + (document.referrer ? document.referrer : '(empty)'));
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    log('navigation.type: ' + (nav ? nav.type : '(unavailable)'));
+  } catch (e) { log('navigation.type: (error ' + e + ')'); }
+  log('in_iframe: ' + (window.self !== window.top));
+  log('window.opener: ' + (window.opener ? 'present' : '(null)'));
+  log('history.length: ' + history.length);
+  log('visibilityState: ' + document.visibilityState);
   log('t (raw): ' + (t === null ? '(null)' : t));
   log('go: ' + (go === null ? '(null)' : go));
 
