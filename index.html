@@ -10,11 +10,18 @@
   a.open { display:block; margin-top:32px; padding:20px; text-align:center;
            font-size:20px; font-family:sans-serif; background:#111; color:#fff;
            border-radius:8px; text-decoration:none; }
+  a.diag-a { background:#0057b8; }
+  a.diag-b { background:#b85c00; }
+  #fallback-banner { display:none; margin:0 0 24px 0; padding:24px 16px; text-align:center;
+           font-size:26px; font-weight:bold; font-family:sans-serif; line-height:1.4;
+           background:#c00000; color:#fff; border-radius:8px; }
 </style>
 </head>
 <body>
+<div id="fallback-banner"></div>
 <div id="log"></div>
 <div id="link"></div>
+<div id="intent-links"></div>
 <script>
 (function () {
   var logEl = document.getElementById('log');
@@ -27,6 +34,15 @@
   var params = new URLSearchParams(location.search);
   var t = params.get('t');
   var go = params.get('go');
+  var fallback = params.get('fallback');
+
+  // --- fallback return marker: opened via browser_fallback_url means the
+  // intent could NOT be resolved (no BROWSABLE receiver for hatch://). ---
+  if (fallback === 'a' || fallback === 'b') {
+    var banner = document.getElementById('fallback-banner');
+    banner.textContent = 'FALLBACK RETURNED (' + fallback + '): receiver NOT found';
+    banner.style.display = 'block';
+  }
 
   log('[relay debug]');
   log('time: ' + new Date().toISOString());
@@ -45,6 +61,10 @@
   log('visibilityState: ' + document.visibilityState);
   log('t (raw): ' + (t === null ? '(null)' : t));
   log('go: ' + (go === null ? '(null)' : go));
+  log('fallback: ' + (fallback === null ? '(null)' : fallback));
+  if (fallback === 'a' || fallback === 'b') {
+    log('FALLBACK RETURNED (' + fallback + '): receiver NOT found');
+  }
 
   var uuidRe = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
   var valid = (t !== null) && uuidRe.test(t);
@@ -65,6 +85,38 @@
   a.className = 'open';
   document.getElementById('link').appendChild(a);
   log('manual link rendered: <a href="' + target + '">');
+
+  // --- intent:// definitive diagnosis links ---
+  // If a BROWSABLE receiver for hatch:// does not exist, Chrome follows
+  // S.browser_fallback_url instead of opening the Play Store. Returning to
+  // this page with ?fallback=a / ?fallback=b proves no receiver exists.
+  var selfBase = location.origin + location.pathname;
+  var fallbackUrlA = selfBase + '?t=' + t + '&fallback=a';
+  var fallbackUrlB = selfBase + '?t=' + t + '&fallback=b';
+  var intentUrlA = 'intent://thread/' + t +
+    '#Intent;scheme=hatch;S.browser_fallback_url=' +
+    encodeURIComponent(fallbackUrlA) + ';end';
+  var intentUrlB = 'intent://thread/' + t +
+    '#Intent;scheme=hatch;package=com.facebook.aura;S.browser_fallback_url=' +
+    encodeURIComponent(fallbackUrlB) + ';end';
+  log('intent url A (no package): ' + intentUrlA);
+  log('intent url B (package=com.facebook.aura): ' + intentUrlB);
+
+  var linkA = document.createElement('a');
+  linkA.id = 'intent-link-a';
+  linkA.href = intentUrlA;
+  linkA.textContent = '診断A: intent (package指定なし)';
+  linkA.className = 'open diag-a';
+  document.getElementById('intent-links').appendChild(linkA);
+  log('intent link A rendered: <a id="intent-link-a" href="' + intentUrlA + '">');
+
+  var linkB = document.createElement('a');
+  linkB.id = 'intent-link-b';
+  linkB.href = intentUrlB;
+  linkB.textContent = '診断B: intent (package指定あり)';
+  linkB.className = 'open diag-b';
+  document.getElementById('intent-links').appendChild(linkB);
+  log('intent link B rendered: <a id="intent-link-b" href="' + intentUrlB + '">');
 
   if (go === '1') {
     log('go=1: will try location.replace("' + target + '") in 1500ms');
