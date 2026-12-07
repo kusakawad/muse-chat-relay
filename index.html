@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chat relay (debug)</title>
+<style>
+  body { background:#fff; color:#111; font-family: monospace; margin:16px; font-size:14px; }
+  #log { white-space: pre-wrap; word-break: break-all; line-height:1.7; }
+  a.open { display:block; margin-top:32px; padding:20px; text-align:center;
+           font-size:20px; font-family:sans-serif; background:#111; color:#fff;
+           border-radius:8px; text-decoration:none; }
+</style>
+</head>
+<body>
+<div id="log"></div>
+<div id="link"></div>
+<script>
+(function () {
+  var logEl = document.getElementById('log');
+  function log(line) {
+    var div = document.createElement('div');
+    div.textContent = line;
+    logEl.appendChild(div);
+  }
+
+  var params = new URLSearchParams(location.search);
+  var t = params.get('t');
+  var go = params.get('go');
+
+  log('[relay debug]');
+  log('time: ' + new Date().toISOString());
+  log('location.href: ' + location.href);
+  log('location.search: ' + location.search);
+  log('user-agent: ' + navigator.userAgent);
+  log('t (raw): ' + (t === null ? '(null)' : t));
+  log('go: ' + (go === null ? '(null)' : go));
+
+  var uuidRe = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  var valid = (t !== null) && uuidRe.test(t);
+  log('uuid check: ' + (valid ? 'OK' : 'NG'));
+
+  if (!valid) {
+    log('ERROR: t is missing or not a valid UUID.');
+    log('full query received: ' + location.search);
+    return;
+  }
+
+  var target = 'hatch://thread/' + t;
+  log('target: ' + target);
+
+  var a = document.createElement('a');
+  a.href = target;
+  a.textContent = 'チャットを開く';
+  a.className = 'open';
+  document.getElementById('link').appendChild(a);
+  log('manual link rendered: <a href="' + target + '">');
+
+  if (go === '1') {
+    log('go=1: will try location.replace("' + target + '") in 1500ms');
+    setTimeout(function () {
+      log('auto redirect attempt: ' + new Date().toISOString());
+      location.replace(target);
+      log('location.replace called. If you still see this page, the scheme was not handled.');
+    }, 1500);
+  } else {
+    log('go is not 1: no auto redirect. Tap the link above.');
+  }
+})();
+</script>
+</body>
+</html>
